@@ -10,7 +10,7 @@ from groq import Groq
 
 st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖", layout="wide")
 from grafica import applica_grafica
-applica_grafica()
+comando_hud = applica_grafica()
 
 # Protezione con password: solo tu puoi usare il tuo Jarvis
 if not st.session_state.get("ok"):
