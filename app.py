@@ -10,7 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from groq import Groq
 
-CITTA = "Cagliari"
+CITTA = "Nuoro"
 
 st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖", layout="wide")
 st.markdown(
