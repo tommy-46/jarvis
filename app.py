@@ -54,11 +54,13 @@ STRUMENTI = [{
 }]
 
 
-def cerca_web(query, notizie=False):
-    richiesta = {"query": query, "max_results": 6, "search_depth": "basic"}
+def cerca_tavily(query, quanti, notizie, domini=None):
+    richiesta = {"query": query, "max_results": quanti, "search_depth": "basic"}
     if notizie:
         richiesta["topic"] = "news"
         richiesta["time_range"] = "day"
+    if domini:
+        richiesta["include_domains"] = domini
     r = requests.post(
         "https://api.tavily.com/search",
         headers={"Authorization": f"Bearer {st.secrets['TAVILY_API_KEY']}"},
@@ -66,11 +68,24 @@ def cerca_web(query, notizie=False):
         timeout=20,
     )
     r.raise_for_status()
-    trovati = r.json()["results"]
+    return r.json()["results"]
+
+
+def cerca_web(query, notizie=False):
+    if notizie:
+        nazionali = ["ansa.it", "ilpost.it", "rainews.it", "tg24.sky.it", "ilsole24ore.com"]
+        sarde = ["unionesarda.it", "lanuovasardegna.it", "sardiniapost.it", "ansa.it"]
+        gruppi = [("SARDEGNA", cerca_tavily("notizie Sardegna", 4, True, sarde))]
+        if "sard" not in query.lower():
+            gruppi.insert(0, ("ITALIA E MONDO", cerca_tavily(query, 4, True, nazionali)))
+    else:
+        gruppi = [("RISULTATI", cerca_tavily(query, 6, False))]
     testo = "\n\n".join(
-        f"{x['title']} {x.get('published_date', '')}\n{x['content'][:600]}" for x in trovati
+        f"[{nome}] {x['title']} {x.get('published_date', '')}\n{x['content'][:600]}"
+        for nome, trovati in gruppi
+        for x in trovati
     )
-    fonti = "\n".join(f"- {x['url']}" for x in trovati)
+    fonti = "\n".join(f"- {x['url']}" for nome, trovati in gruppi for x in trovati)
     return testo, fonti
 
 
