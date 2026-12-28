@@ -4,136 +4,182 @@
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font-family:'Chakra Petch',system-ui,sans-serif;color:#dff6ff;background:transparent}
-#hud{display:grid;grid-template-columns:190px 1fr 190px;gap:10px;align-items:center}
-.lato{display:grid;gap:12px}
-button{font:inherit;color:inherit;cursor:pointer;background:linear-gradient(135deg,rgba(14,52,86,.9),rgba(5,18,34,.9));border:1px solid #1f86b8}
-button:hover,button:focus-visible{border-color:#ffc247;box-shadow:0 0 14px #ffae2b;outline:none}
-.casella{padding:14px 12px;text-align:left;border-left:3px solid #39d5ff;border-radius:4px 14px}
-.casella b{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:15px}
-.casella small{display:block;color:#57d7ff;font-size:12px}
-#scena{position:relative;height:580px}
+body{margin:0;font-family:'Chakra Petch',system-ui,sans-serif;color:#dff6ff;font-size:14px}
+#hud{display:grid;grid-template-columns:250px 1fr 310px;gap:12px;height:680px}
+#sx{display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:0}
+.box,#scheda,#pannello{background:rgba(6,24,44,.94);border:1px solid #1f86b8;border-radius:4px 16px;padding:12px}
+.box h4,#scheda h4,#pannello h4{margin:0 0 6px;text-transform:uppercase;letter-spacing:.1em;color:#ffc247;font-size:15px}
+.clic{cursor:pointer}.clic:hover{border-color:#ffc247;box-shadow:0 0 12px #ffae2b}
+a{color:#57d7ff}
+#notizie{overflow:auto;min-height:0}
+#notizie a{display:block;color:#dff6ff;text-decoration:none;border-top:1px solid #14466a;padding:6px 0;line-height:1.35}
+#scena{position:relative;min-width:0}
 canvas{width:100%;height:100%;display:block}
 #titolo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;padding:26px 40px;background:radial-gradient(closest-side,rgba(20,8,0,.85),rgba(20,8,0,0))}
 #titolo b{display:block;font-size:40px;letter-spacing:.22em;text-indent:.22em;color:#fff;text-shadow:0 0 6px #000,0 0 18px #ffae2b}
-#titolo small{font-size:17px;font-weight:600;letter-spacing:.4em;text-indent:.4em;color:#ffd98a;text-shadow:0 0 6px #000}
-.neurone{position:absolute;width:11px;height:11px;padding:0;border-radius:50%;transform:translate(-50%,-50%);background:#ffd36b;border:0;box-shadow:0 0 10px 2px #ffae2b}
+#titolo small{font-size:17px;font-weight:600;letter-spacing:.4em;color:#ffd98a}
+.neurone{position:absolute;width:11px;height:11px;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);background:#ffd36b;box-shadow:0 0 10px 2px #ffae2b;cursor:pointer}
 .neurone::before{content:"";position:absolute;inset:-14px}
-.neurone span{display:none;position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;text-transform:uppercase;background:#06182a;border:1px solid #ffc247;padding:2px 8px}
-.neurone:hover span,.neurone:focus-visible span{display:block}
-#scheda{display:none;position:absolute;width:240px;box-sizing:border-box;padding:14px;background:rgba(6,22,40,.96);border:1px solid #39d5ff;border-radius:4px 16px;box-shadow:0 0 20px rgba(57,213,255,.4);z-index:3}
-#scheda h3{margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em;color:#ffc247;font-size:17px}
-#scheda p{margin:0 0 10px;font-size:14px;line-height:1.4}
-#testo{width:100%;box-sizing:border-box;padding:8px;margin-bottom:10px;background:#04101d;color:#fff;border:1px solid #1f86b8;font:inherit}
-#scheda button{padding:6px 14px;margin-right:6px;text-transform:uppercase}
-@media(max-width:640px){
- #hud{grid-template-columns:1fr 1fr}
- #scena{grid-column:1/-1;grid-row:1;height:430px}
- .casella small{display:none}
- #titolo b{font-size:28px}
- #titolo small{font-size:13px}
+.neurone span{display:none;position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px 'Chakra Petch',sans-serif;text-transform:uppercase;color:#dff6ff;background:#06182a;border:1px solid #ffc247;padding:2px 8px}
+.neurone:hover span{display:block}
+#scheda{display:none;position:absolute;width:210px;z-index:3}
+#pannello{display:none;position:absolute;left:262px;top:10px;width:min(460px,85vw);max-height:600px;box-sizing:border-box;overflow:auto;z-index:4}
+#pannello li{margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.piccolo{font:inherit;font-size:12px;color:#57d7ff;background:none;border:0;cursor:pointer}
+#dock{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:0}
+#risposta{display:none;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#modo{color:#ffc247;text-transform:uppercase;font-size:12px}
+#testo{box-sizing:border-box;width:100%;padding:12px;font:inherit;color:#fff;background:#04101d;border:1px solid #39d5ff;border-radius:4px 14px;box-shadow:0 0 12px rgba(57,213,255,.35)}
+@media(max-width:800px){
+ #hud{display:flex;flex-direction:column;height:auto}
+ #scena{order:1;height:400px}#dock{order:2}#sx{order:3}
+ #risposta{max-height:320px}
+ #pannello{left:5px;top:60px}
 }
 </style>
 </head>
 <body>
 <div id="hud">
- <div class="lato" id="sx"></div>
+ <div id="sx">
+  <div class="box" id="notizie"></div>
+  <div class="box" id="meteo"></div>
+  <div class="box clic apri" data-v="memoria"><h4>Memoria</h4>Cosa so di te</div>
+  <div class="box clic apri" data-v="cronologia"><h4>Cronologia</h4>Messaggi inviati e ricevuti</div>
+ </div>
  <div id="scena">
   <canvas></canvas>
   <div id="titolo"><b>JARVIS</b><small>MARK I</small></div>
-  <div id="scheda"><h3 id="nome"></h3><p id="descr"></p><input id="testo"><button id="avvia">Avvia</button><button id="chiudi">Chiudi</button></div>
+  <div id="scheda"><h4 id="nome"></h4><div id="descr"></div></div>
  </div>
- <div class="lato" id="dx"></div>
+ <div id="dock">
+  <div class="box" id="risposta"></div>
+  <div id="modo"></div>
+  <input id="testo" placeholder="Scrivi a Jarvis e premi Invio" autocomplete="off">
+ </div>
 </div>
+<div id="pannello"></div>
 
 <script>
-// [titolo, descrizione, comando, suggerimento per scrivere (se serve)]
-const caselle = [
- ["Notizie","Cerco le notizie più importanti di oggi in Italia e nel mondo, con le fonti.","Quali sono le principali notizie di oggi in Italia e nel mondo?"],
- ["Sardegna","Raccolgo le notizie dall'isola dalle principali testate sarde.","Dammi le notizie di oggi dalla Sardegna"],
- ["Meteo","Cerco sul web che tempo fa nella città che mi indichi.","Che tempo fa oggi a ","Nome della città"],
- ["Cerca","Cerco informazioni aggiornate su Internet e ti mostro le fonti.","Cerca sul web: ","Cosa devo cercare?"],
- ["Ricorda","Salvo un'informazione nella mia memoria permanente.","ricorda che ","Cosa devo ricordare?"],
- ["Memoria","Ti elenco le cose che mi hai chiesto di ricordare.","Elenca le cose che ti ho chiesto di ricordare"]
-];
+// [titolo, descrizione, testo aggiunto alla domanda, richiede che tu scriva]
 const neuroni = [
- ["Traduci","Traduco in inglese il testo che scrivi.","Traduci in inglese: ","Testo da tradurre"],
- ["Scrivi email","Preparo la bozza di un'email. La invii tu.","Scrivi un'email su questo: ","Argomento dell'email"],
- ["Spiegami","Ti spiego un argomento con parole semplici.","Spiegami in modo semplice: ","Argomento"],
- ["Idee","Ti propongo spunti su un tema a tua scelta.","Dammi qualche idea per: ","Idee per cosa?"],
- ["Giornata","Metto in ordine i tuoi impegni di oggi.","Organizza la mia giornata con questi impegni: ","I tuoi impegni"],
- ["Riassumi chat","Riassumo gli ultimi messaggi della conversazione.","Riassumi la nostra conversazione"],
- ["Ricetta","Ti propongo un piatto con gli ingredienti che hai.","Proponimi una ricetta con: ","Ingredienti"],
- ["Calcola","Eseguo un calcolo e ti spiego i passaggi.","Calcola e spiega: ","Il calcolo"]
+ ["Traduci","Traduco in inglese. Scrivi il testo nella barra e premi Invio.","Traduci in inglese: ",1],
+ ["Scrivi email","Preparo una bozza. Scrivi l'argomento e premi Invio.","Scrivi un'email su questo: ",1],
+ ["Spiegami","Spiego in modo semplice. Scrivi l'argomento e premi Invio.","Spiegami in modo semplice: ",1],
+ ["Idee","Ti do spunti. Scrivi il tema e premi Invio.","Dammi qualche idea per: ",1],
+ ["Giornata","Ordino i tuoi impegni. Scrivili e premi Invio.","Organizza la mia giornata con questi impegni: ",1],
+ ["Riassumi chat","Riassumo gli ultimi messaggi. Premi Invio nella barra.","Riassumi la nostra conversazione",0],
+ ["Ricetta","Propongo un piatto. Scrivi gli ingredienti e premi Invio.","Proponimi una ricetta con: ",1],
+ ["Calcola","Faccio un calcolo. Scrivilo e premi Invio.","Calcola: ",1]
 ];
-
+const $ = id => document.getElementById(id);
 const manda = (tipo, dati) => parent.postMessage({isStreamlitMessage:true, type:tipo, ...dati}, "*");
 const altezza = () => manda("streamlit:setFrameHeight", {height: document.body.scrollHeight + 8});
-const $ = id => document.getElementById(id);
+const pulisci = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const formatta = s => pulisci(s).replace(/\*\*/g,"").replace(/https?:\/\/[^\s)]+/g, u => `<a href="${u}" target="_blank">fonte</a>`);
 const limita = (v,min,max) => Math.max(min, Math.min(max, v));
-let scelta = null, fermo = false, aperta = false;
+let dati = {}, scelto = -1, sopra = -1, vista = "", attesa = null;
 
-function apri(voce, elemento){
-  scelta = voce; aperta = true;
-  $("nome").textContent = voce[0];
-  $("descr").textContent = voce[1];
-  $("testo").value = "";
-  $("testo").placeholder = voce[3] || "";
-  $("testo").style.display = voce[3] ? "block" : "none";
-  const q = $("scheda");
+function comando(azione, testo, num){
+  const id = Date.now();
+  if(azione === "chiedi"){ attesa = id; $("risposta").style.display = "block"; $("risposta").textContent = testo + "\n\nSto elaborando..."; }
+  manda("streamlit:setComponentValue", {value:{id, azione, testo, num}, dataType:"json"});
+}
+function deseleziona(){ scelto = -1; $("scheda").style.display = "none"; $("modo").textContent = ""; }
+function chiudiPannello(){ vista = ""; $("pannello").style.display = "none"; }
+
+function seleziona(i, el){
+  scelto = i;
+  const n = neuroni[i], q = $("scheda"), s = $("scena");
+  $("nome").textContent = n[0];
+  $("descr").textContent = n[1];
+  $("modo").textContent = "Funzione: " + n[0];
   q.style.display = "block";
-  const s = $("scena").getBoundingClientRect(), e = elemento.getBoundingClientRect();
-  let x = e.right - s.left + 14;
-  if(x + q.offsetWidth > s.width) x = e.left - s.left - q.offsetWidth - 14;
-  let y = e.top - s.top - 20;
-  if(innerWidth <= 640){ x = (s.width - q.offsetWidth)/2; y = s.height; }
-  q.style.left = limita(x, 0, s.width - q.offsetWidth) + "px";
-  q.style.top = limita(y, 0, s.height - q.offsetHeight) + "px";
-  if(voce[3]) $("testo").focus({preventScroll:true});
+  let x = el.offsetLeft + 18;
+  if(x + q.offsetWidth > s.clientWidth) x = el.offsetLeft - q.offsetWidth - 18;
+  q.style.left = limita(x, 0, s.clientWidth - q.offsetWidth) + "px";
+  q.style.top = limita(el.offsetTop - 20, 0, s.clientHeight - q.offsetHeight) + "px";
+  $("testo").focus({preventScroll:true});
 }
-function chiudi(){ aperta = false; $("scheda").style.display = "none"; }
-function avvia(){
-  const v = $("testo").value.trim();
-  if(scelta[3] && !v){ $("testo").focus(); return; }
-  manda("streamlit:setComponentValue", {value:{id:Date.now(), testo:scelta[2] + (scelta[3] ? v : "")}, dataType:"json"});
-  chiudi();
-}
-$("avvia").onclick = avvia;
-$("chiudi").onclick = chiudi;
-$("testo").onkeydown = e => { if(e.key === "Enter") avvia(); };
 
-caselle.forEach((c,i) => {
-  const b = document.createElement("button");
-  b.className = "casella";
-  b.innerHTML = `<b>${c[0]}</b><small>Apri</small>`;
-  b.onclick = () => apri(c, b);
-  $(i < 3 ? "sx" : "dx").appendChild(b);
+function mostraPannello(){
+  if(!vista) return;
+  const p = $("pannello");
+  if(vista === "memoria"){
+    const r = dati.ricordi || [];
+    p.innerHTML = "<h4>Ricordi permanenti</h4>" + (r.length
+      ? "<ul>" + r.map(x => `<li>${pulisci(x.testo)} <button class="piccolo" data-num="${x.id}">dimentica</button></li>`).join("") + "</ul>"
+      : "Nessun ricordo. Scrivi \"ricorda che...\" nella barra.");
+  } else {
+    p.innerHTML = '<h4>Cronologia</h4><button class="piccolo" id="svuota">cancella cronologia</button><ul>' +
+      (dati.cronologia || []).map(m => `<li><b>${m.role === "user" ? "Tu" : "Jarvis"}:</b> ${formatta(m.content)}</li>`).join("") + "</ul>";
+  }
+  p.style.display = "block";
+}
+
+$("pannello").onclick = e => {
+  if(e.target.dataset.num){ comando("dimentica", "", e.target.dataset.num); e.target.parentNode.remove(); }
+  if(e.target.id === "svuota"){
+    if(e.target.dataset.ok){ comando("cancella", ""); $("risposta").style.display = "none"; chiudiPannello(); }
+    else { e.target.dataset.ok = 1; e.target.textContent = "clicca ancora per confermare"; }
+  }
+};
+document.querySelectorAll(".apri").forEach(b => b.onclick = () => { vista = b.dataset.v; mostraPannello(); });
+// Un clic altrove chiude il riquadro e fa ripartire il neurone
+document.addEventListener("pointerdown", e => {
+  if(!e.target.closest(".neurone,#scheda,#dock")) deseleziona();
+  if(!e.target.closest("#pannello,.apri")) chiudiPannello();
 });
-const nodi = neuroni.map(n => {
+$("testo").onkeydown = e => {
+  if(e.key !== "Enter") return;
+  const v = $("testo").value.trim(), n = neuroni[scelto];
+  if(n ? (n[3] && !v) : !v) return;
+  comando("chiedi", n ? n[2] + (n[3] ? v : "") : v);
+  $("testo").value = "";
+  deseleziona();
+};
+
+const nodi = neuroni.map((n,i) => {
   const b = document.createElement("button");
   b.className = "neurone";
   b.innerHTML = `<span>${n[0]}</span>`;
   b.setAttribute("aria-label", n[0]);
-  b.onclick = () => apri(n, b);
-  b.onmouseenter = () => fermo = true;
-  b.onmouseleave = () => fermo = false;
+  b.onclick = () => seleziona(i, b);
+  b.onmouseenter = () => sopra = i;
+  b.onmouseleave = () => sopra = -1;
   $("scena").appendChild(b);
   return b;
 });
-// Ogni neurone ha la sua orbita: [larghezza, altezza, inclinazione, velocità]
+
+function aggiorna(){
+  const nz = dati.notizie, mt = dati.meteo;
+  $("notizie").innerHTML = "<h4>Notizie</h4>" + (nz
+    ? nz.map(x => `<a href="${pulisci(x.u)}" target="_blank">${pulisci(x.t)}</a>`).join("")
+    : "Non disponibili");
+  $("meteo").innerHTML = "<h4>Meteo</h4>" + (mt
+    ? `${pulisci(mt.citta)}: ${pulisci(mt.cielo)}<br>Max ${mt.max}° / min ${mt.min}°, pioggia ${mt.pioggia}%`
+    : "Non disponibile");
+  const u = dati.ultima;
+  if(!attesa || dati.fatto === attesa){
+    attesa = null;
+    $("risposta").style.display = u ? "block" : "none";
+    if(u){ $("risposta").innerHTML = `<h4>${pulisci(u.d)}</h4>${formatta(u.r)}`; $("risposta").scrollTop = 0; }
+  }
+  mostraPannello();
+}
+
+// Ogni neurone: [larghezza, altezza, inclinazione, velocità] e il proprio tempo
 const orbite = [[1,.55,.25,1],[.8,.95,-.3,-.7],[.92,.75,.6,.55],[.7,.6,-.8,1.3],[1,.9,-.1,-.45],[.85,.5,-.5,-1.1],[.75,1,.15,.8],[.95,.65,.9,-.9]];
+const tempi = orbite.map(() => 0);
 
 // ---------- IL NUCLEO ----------
 const caso = (a,b) => a + Math.random()*(b-a);
 const sfera = (r,lat,lon) => [r*Math.cos(lat)*Math.cos(lon), r*Math.sin(lat), r*Math.cos(lat)*Math.sin(lon)];
 const tratti = [];
-// Filamenti curvi sul guscio esterno e su quelli interni
 for(let i=0;i<900;i++){
   const r = i<600 ? caso(.95,1.03) : caso(.45,.8);
   const lat = Math.asin(caso(-.98,.98)), lon = caso(0,6.283), l = caso(.08,.32), piega = caso(-.08,.08);
   tratti.push([0,1,2,3,4].map(k => sfera(r, lat + piega*Math.sin(k/4*3.14), lon + l*k/4)));
 }
-// Anelli morbidi inclinati
 [[1.05,.15],[.8,1.25],[.62,-.7],[1,1.9],[1.14,.6]].forEach(([r,inc]) => {
   tratti.push(Array.from({length:91}, (_,i) => {
     const a = i/90*6.283, q = r*(1 + .025*Math.sin(a*5+inc));
@@ -143,11 +189,8 @@ for(let i=0;i<900;i++){
 
 const tela = document.querySelector("canvas"), g = tela.getContext("2d");
 const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let t = 0, m = 0;
-
-function traccia(percorso, colore, spessore){
-  g.strokeStyle = colore; g.lineWidth = spessore; g.stroke(percorso);
-}
+let t = 0;
+function traccia(percorso, colore, spessore){ g.strokeStyle = colore; g.lineWidth = spessore; g.stroke(percorso); }
 function bagliore(x,y,r,colori){
   const b = g.createRadialGradient(x,y,0,x,y,r);
   colori.forEach(c => b.addColorStop(...c));
@@ -160,11 +203,12 @@ function disegna(){
   g.setTransform(s,0,0,s,0,0);
   g.clearRect(0,0,W,H);
   const cx = W/2, cy = H/2, R = Math.min(W,H)*.33;
-  if(!calmo){ t += .01; if(!fermo && !aperta) m += .004; }
+  if(!calmo) t += .01;
 
   const pos = nodi.map((b,i) => {
     const [w,h,inc,v] = orbite[i];
-    const a = m*v + i*2.4;
+    if(!calmo && i !== sopra && i !== scelto) tempi[i] += .004;
+    const a = tempi[i]*v + i*2.4;
     const x = Math.cos(a)*w*(W/2-20), y = Math.sin(a)*h*(H/2-30);
     const p = [limita(cx + x*Math.cos(inc) - y*Math.sin(inc), 14, W-14),
                limita(cy + x*Math.sin(inc) + y*Math.cos(inc), 14, H-30)];
@@ -180,7 +224,6 @@ function disegna(){
     rete.moveTo(cx,cy); rete.lineTo(...p);
   });
   traccia(rete, "rgba(255,175,50,.12)", 1);
-
   bagliore(cx,cy,R*1.3,[[0,"rgba(255,190,70,.55)"],[.35,"rgba(220,110,0,.2)"],[1,"rgba(200,90,0,0)"]]);
 
   const c = Math.cos(t*.3), n = Math.sin(t*.3), ci = Math.cos(.3), ni = Math.sin(.3);
@@ -202,7 +245,6 @@ function disegna(){
   traccia(strati[2], "rgba(255,140,0,.14)", 6);
   traccia(strati[2], "rgba(255,205,90,.8)", 1.4);
 
-  // Nastri di energia
   for(let i=0;i<7;i++){
     const nastro = new Path2D();
     const r = R*(.2+i*.11), da = t*(1.2-i*.12)*(i%2 ? -1 : 1) + i*1.9;
@@ -210,23 +252,21 @@ function disegna(){
     traccia(nastro, "rgba(255,130,0,.12)", 13-i);
     traccia(nastro, "rgba(255,200,80,.6)", i<3 ? 2.6 : 1.4);
   }
-
-  // Scintille morbide
   for(let i=0;i<30;i++){
-    const linea = tratti[(i*37 + Math.floor(t*6)) % 900];
-    const [x,y] = proietta(linea[2]);
+    const [x,y] = proietta(tratti[(i*37 + Math.floor(t*6)) % 900][2]);
     bagliore(x,y,4,[[0,"rgba(255,240,190,.9)"],[1,"rgba(255,160,40,0)"]]);
   }
-
   bagliore(cx,cy,R*(.4+.03*Math.sin(t*4)),[[0,"rgba(255,230,160,.7)"],[1,"rgba(255,140,0,0)"]]);
   g.globalCompositeOperation = "source-over";
   requestAnimationFrame(disegna);
 }
 
-addEventListener("message", e => { if(e.data.type === "streamlit:render") altezza(); });
-addEventListener("resize", altezza);
+addEventListener("message", e => {
+  if(e.data.type !== "streamlit:render") return;
+  dati = e.data.args;
+  aggiorna(); altezza();
+});
 manda("streamlit:componentReady", {apiVersion:1});
-altezza();
 disegna();
 </script>
 </body>
