@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;color:#ffe9bd;background:transparent}
+#hud{display:grid;grid-template-columns:170px 1fr 170px;gap:10px;align-items:center}
+.lato{display:grid;gap:10px}
+button{font:inherit;color:inherit;cursor:pointer;background:rgba(10,32,54,.85);border:1px solid #9a6a1c}
+button:hover,button:focus-visible{border-color:#ffc247;box-shadow:0 0 14px #ffae2b;outline:none}
+.casella{padding:14px 10px;text-align:left;border-radius:4px 14px}
+.casella small{display:block;opacity:.65;font-size:12px}
+#scena{position:relative;height:500px}
+canvas{width:100%;height:100%;display:block}
+.neurone{position:absolute;width:42px;height:42px;border-radius:50%;transform:translate(-50%,-50%);font-size:18px;padding:0}
+.neurone span{display:none;position:absolute;top:46px;left:50%;transform:translateX(-50%);width:max-content;max-width:130px;font-size:12px;background:#06182a;border:1px solid #ffc247;border-radius:6px;padding:4px 8px;z-index:2}
+.neurone:hover span,.neurone:focus span{display:block}
+#chiedi{display:none;gap:8px;padding:10px 0}
+#testo{flex:1;min-width:0;padding:10px;background:#06182a;color:#fff;border:1px solid #ffc247;border-radius:8px;font:inherit}
+#chiedi button{padding:8px 14px;border-radius:8px}
+@media(max-width:640px){
+ #hud{grid-template-columns:1fr 1fr}
+ #scena{grid-column:1/-1;grid-row:1;height:380px}
+ .casella small{display:none}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="lato" id="sx"></div>
+ <div id="scena"><canvas></canvas></div>
+ <div class="lato" id="dx"></div>
+</div>
+<div id="chiedi"><input id="testo"><button id="invia">Invia</button><button id="chiudi">Annulla</button></div>
+
+<script>
+// [icona, nome, descrizione, comando, domanda da farti (se serve)]
+const caselle = [
+ ["📰","Notizie","Italia e mondo","Quali sono le principali notizie di oggi in Italia e nel mondo?"],
+ ["🏝️","Sardegna","Notizie dall'isola","Dammi le notizie di oggi dalla Sardegna"],
+ ["⛅","Meteo","Di una città","Che tempo fa oggi a ","Di quale città?"],
+ ["🔎","Cerca","Sul web","Cerca sul web: ","Cosa devo cercare?"],
+ ["💾","Ricorda","Salva un'informazione","ricorda che ","Cosa devo ricordare?"],
+ ["🧠","Memoria","Cosa so di te","Elenca le cose che ti ho chiesto di ricordare"]
+];
+const neuroni = [
+ ["🌍","Traduci","Traduci in inglese: ","Cosa traduco in inglese?"],
+ ["✉️","Scrivi un'email","Scrivi un'email su questo: ","Di cosa deve parlare l'email?"],
+ ["🎓","Spiegami","Spiegami in modo semplice: ","Cosa ti spiego?"],
+ ["💡","Dammi idee","Dammi qualche idea per: ","Idee per cosa?"],
+ ["📅","Organizza la giornata","Organizza la mia giornata con questi impegni: ","Quali impegni hai?"],
+ ["📝","Riassumi la chat","Riassumi la nostra conversazione"],
+ ["🍳","Ricetta","Proponimi una ricetta con: ","Quali ingredienti hai?"],
+ ["🧮","Calcola","Calcola e spiega: ","Che calcolo faccio?"]
+];
+
+const manda = (tipo, dati) => parent.postMessage({isStreamlitMessage:true, type:tipo, ...dati}, "*");
+const altezza = () => manda("streamlit:setFrameHeight", {height: document.body.scrollHeight + 8});
+const $ = id => document.getElementById(id);
+let attesa = "", fermo = false;
+
+function invia(t){ manda("streamlit:setComponentValue", {value:{id:Date.now(), testo:t}, dataType:"json"}); }
+function chiudi(){ $("chiedi").style.display = "none"; altezza(); }
+function scegli(comando, domanda){
+  if(!domanda){ chiudi(); invia(comando); return; }
+  attesa = comando;
+  $("chiedi").style.display = "flex";
+  $("testo").value = "";
+  $("testo").placeholder = domanda;
+  altezza();
+  $("testo").focus();
+}
+function conferma(){ const v = $("testo").value.trim(); if(v){ chiudi(); invia(attesa + v); } }
+$("invia").onclick = conferma;
+$("chiudi").onclick = chiudi;
+$("testo").onkeydown = e => { if(e.key === "Enter") conferma(); };
+
+caselle.forEach((c,i) => {
+  const b = document.createElement("button");
+  b.className = "casella";
+  b.innerHTML = `${c[0]} <b>${c[1]}</b><small>${c[2]}</small>`;
+  b.onclick = () => scegli(c[3], c[4]);
+  $(i < 3 ? "sx" : "dx").appendChild(b);
+});
+const nodi = neuroni.map(n => {
+  const b = document.createElement("button");
+  b.className = "neurone";
+  b.innerHTML = `${n[0]}<span>${n[1]}</span>`;
+  b.setAttribute("aria-label", n[1]);
+  b.onclick = () => scegli(n[2], n[3]);
+  b.onmouseenter = () => fermo = true;
+  b.onmouseleave = () => fermo = false;
+  $("scena").appendChild(b);
+  return b;
+});
+
+const tela = document.querySelector("canvas"), g = tela.getContext("2d");
+const punti = Array.from({length:700}, () => {
+  const u = Math.random()*2-1, a = Math.random()*6.283, r = Math.sqrt(1-u*u);
+  const d = Math.random() < .7 ? 1 : .4 + Math.random()*.5;
+  return [r*Math.cos(a)*d, u*d, r*Math.sin(a)*d];
+});
+let t = 0, giro = 0;
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function disegna(){
+  const W = tela.clientWidth, H = tela.clientHeight, s = devicePixelRatio || 1;
+  if(tela.width !== Math.round(W*s) || tela.height !== Math.round(H*s)){ tela.width = W*s; tela.height = H*s; }
+  g.setTransform(s,0,0,s,0,0);
+  g.clearRect(0,0,W,H);
+  const cx = W/2, cy = H/2, R = Math.min(W,H)*.25;
+  if(!calmo){ t += .01; if(!fermo) giro += .0025; }
+
+  const pos = nodi.map((b,i) => {
+    const a = giro + i*6.283/nodi.length;
+    const p = [cx + Math.cos(a)*(W/2-30), cy + Math.sin(a)*(H/2-60)];
+    b.style.left = p[0]+"px"; b.style.top = p[1]+"px";
+    return p;
+  });
+
+  g.globalCompositeOperation = "lighter";
+  g.lineWidth = 1;
+  pos.forEach((p,i) => {
+    pos.slice(i+1).forEach(q => {
+      g.strokeStyle = "rgba(255,180,60,.12)";
+      g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+    });
+    g.strokeStyle = "rgba(255,190,70,.3)";
+    g.beginPath(); g.moveTo(cx,cy); g.lineTo(...p); g.stroke();
+    const k = (t*.6 + i/8) % 1;
+    g.fillStyle = "#ffe29a";
+    g.fillRect(cx+(p[0]-cx)*k-2, cy+(p[1]-cy)*k-2, 4, 4);
+  });
+
+  const alone = g.createRadialGradient(cx,cy,0,cx,cy,R*1.3);
+  alone.addColorStop(0,"rgba(255,230,160,.95)");
+  alone.addColorStop(.18,"rgba(255,160,30,.5)");
+  alone.addColorStop(1,"rgba(255,120,0,0)");
+  g.fillStyle = alone;
+  g.beginPath(); g.arc(cx,cy,R*(1.3+.06*Math.sin(t*3)),0,6.283); g.fill();
+
+  const c = Math.cos(t*.5), n = Math.sin(t*.5);
+  punti.forEach(([x,y,z]) => {
+    const X = x*c - z*n, Z = x*n + z*c;
+    g.fillStyle = `rgba(255,${170+Z*50},60,${.5+Z*.4})`;
+    g.fillRect(cx+X*R, cy+y*R, 3.5+Z*2, 1.5);
+  });
+
+  for(let i=0;i<6;i++){
+    g.strokeStyle = "rgba(255,185,50,.65)";
+    g.lineWidth = i%2 ? 1 : 2.5;
+    g.setLineDash([20+i*9, 7, 3, 7]);
+    g.lineDashOffset = t*(i%2 ? 40 : -30);
+    const r = R*(.3+i*.16);
+    g.beginPath(); g.ellipse(cx,cy,r,r*(.35+.6*Math.abs(Math.sin(t*.3+i))), i*.7+t*.15, 0, 6.283); g.stroke();
+  }
+  g.setLineDash([]);
+  g.globalCompositeOperation = "source-over";
+  requestAnimationFrame(disegna);
+}
+
+addEventListener("message", e => { if(e.data.type === "streamlit:render") altezza(); });
+addEventListener("resize", altezza);
+manda("streamlit:componentReady", {apiVersion:1});
+altezza();
+disegna();
+</script>
+</body>
+</html>
