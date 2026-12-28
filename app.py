@@ -9,7 +9,8 @@ import streamlit as st
 from groq import Groq
 
 st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖")
-st.title("🤖 J.A.R.V.I.S.")
+from grafica import applica_grafica
+applica_grafica()
 
 # Protezione con password: solo tu puoi usare il tuo Jarvis
 if not st.session_state.get("ok"):
