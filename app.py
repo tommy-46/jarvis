@@ -190,6 +190,7 @@ def rispondi(recenti):
         "sanità, lavoro, trasporti, ambiente, grandi emergenze). Escludi avvisi di un singolo paese, "
         "parcheggi, offerte, piccoli furti, incidenti minori, sagre e gossip. "
         "Meglio tre notizie importanti che sei deboli. Usa più testate diverse quando possibile. "
+        "Se titolo e testo non concordano, segui il testo. Non confondere grandezze diverse. "
         "Scrivi una o due frasi per notizia e chiudila con testata e numero dell'articolo, "
         "per esempio: (Unione Sarda) [2]. "
         "'Oggi' e 'domani' negli articoli si riferiscono al giorno di pubblicazione: scrivi le date per esteso.\n\n" + testo
