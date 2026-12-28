@@ -1,5 +1,6 @@
 import hmac
 import json
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -56,11 +57,11 @@ STRUMENTI = [{
 
 # ---------- MEMORIA (Supabase) ----------
 
-def memoria(metodo, **extra):
+def memoria(metodo, tabella="messaggi", **extra):
     indirizzo = st.secrets["SUPABASE_URL"].strip().rstrip("/").removesuffix("/rest/v1")
     r = requests.request(
         metodo,
-        f"{indirizzo}/rest/v1/messaggi",
+        f"{indirizzo}/rest/v1/{tabella}",
         headers={"apikey": st.secrets["SUPABASE_KEY"], "Prefer": "return=minimal"},
         timeout=20,
         **extra,
@@ -86,6 +87,21 @@ def salva_memoria(domanda, risposta):
 
 def cancella_memoria():
     memoria("DELETE", params={"id": "gt.0"})
+
+
+def carica_ricordi():
+    return memoria(
+        "GET", "ricordi",
+        params={"select": "id,testo", "order": "id.desc", "limit": 50},
+    ).json()
+
+
+def salva_ricordo(testo):
+    memoria("POST", "ricordi", json={"testo": testo[:300]})
+
+
+def cancella_ricordo(numero):
+    memoria("DELETE", "ricordi", params={"id": f"eq.{numero}"})
 
 
 # ---------- RICERCA WEB ----------
@@ -138,7 +154,16 @@ def chiedi(messaggi, **extra):
 
 
 def rispondi(recenti):
-    base = [{"role": "system", "content": ISTRUZIONI}] + recenti
+    istruzioni = ISTRUZIONI
+    try:
+        ricordi = carica_ricordi()
+        if ricordi:
+            istruzioni += "\nCose che l'utente ti ha chiesto di ricordare:\n" + "\n".join(
+                "- " + r["testo"] for r in ricordi
+            )
+    except Exception as e:
+        st.warning(f"Ricordi non disponibili: {e}")
+    base = [{"role": "system", "content": istruzioni}] + recenti
     m = chiedi(base, tools=STRUMENTI)
     if not m.tool_calls:
         return m.content
@@ -166,12 +191,12 @@ if "messaggi" not in st.session_state:
         st.warning(f"Memoria non disponibile: {e}")
 
 with st.sidebar:
-    conferma = st.checkbox("Voglio cancellare la memoria")
-    if st.button("Cancella tutto", disabled=not conferma):
+    conferma = st.checkbox("Voglio cancellare la chat")
+    if st.button("Cancella chat", disabled=not conferma):
         try:
             cancella_memoria()
             st.session_state.messaggi = []
-            st.success("Memoria cancellata")
+            st.success("Chat cancellata")
         except Exception as e:
             st.error(f"Errore: {e}")
 
@@ -188,9 +213,16 @@ if domanda:
         for m in st.session_state.messaggi[-8:]
     ]
     risposta = None
+    comando = re.match(
+        r"\s*(?:jarvis[,:]?\s+)?ricorda(?:ti)?\s+che\s+(.+)", domanda, re.IGNORECASE | re.DOTALL
+    )
     try:
         with st.spinner("Sto elaborando..."):
-            risposta = rispondi(recenti)
+            if comando:
+                salva_ricordo(comando.group(1).strip())
+                risposta = "Annotato nei ricordi permanenti."
+            else:
+                risposta = rispondi(recenti)
     except Exception as e:
         st.error(f"Errore: {e}")
     if risposta:
@@ -200,3 +232,13 @@ if domanda:
             salva_memoria(domanda, risposta)
         except Exception as e:
             st.warning(f"Non sono riuscito a salvare in memoria: {e}")
+
+# Elenco dei ricordi nel menu laterale (in fondo, così è subito aggiornato)
+with st.sidebar:
+    st.subheader("Ricordi permanenti")
+    try:
+        for r in carica_ricordi():
+            st.write(r["testo"])
+            st.button("Dimentica", key=f"r{r['id']}", on_click=cancella_ricordo, args=(r["id"],))
+    except Exception as e:
+        st.warning(f"Ricordi non disponibili: {e}")
