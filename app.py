@@ -54,6 +54,42 @@ STRUMENTI = [{
 }]
 
 
+# ---------- MEMORIA (Supabase) ----------
+
+def memoria(metodo, **extra):
+    indirizzo = st.secrets["SUPABASE_URL"].strip().rstrip("/").removesuffix("/rest/v1")
+    r = requests.request(
+        metodo,
+        f"{indirizzo}/rest/v1/messaggi",
+        headers={"apikey": st.secrets["SUPABASE_KEY"], "Prefer": "return=minimal"},
+        timeout=20,
+        **extra,
+    )
+    r.raise_for_status()
+    return r
+
+
+def carica_memoria():
+    righe = memoria(
+        "GET",
+        params={"select": "ruolo,contenuto", "order": "id.desc", "limit": 40},
+    ).json()
+    return [{"role": x["ruolo"], "content": x["contenuto"]} for x in reversed(righe)]
+
+
+def salva_memoria(domanda, risposta):
+    memoria("POST", json=[
+        {"ruolo": "user", "contenuto": domanda},
+        {"ruolo": "assistant", "contenuto": risposta},
+    ])
+
+
+def cancella_memoria():
+    memoria("DELETE", params={"id": "gt.0"})
+
+
+# ---------- RICERCA WEB ----------
+
 def cerca_tavily(query, quanti, notizie, domini=None):
     richiesta = {"query": query, "max_results": quanti, "search_depth": "basic"}
     if notizie:
@@ -89,6 +125,8 @@ def cerca_web(query, notizie=False):
     return testo, fonti
 
 
+# ---------- CERVELLO ----------
+
 def chiedi(messaggi, **extra):
     r = client.chat.completions.create(
         model="openai/gpt-oss-120b",
@@ -118,8 +156,24 @@ def rispondi(recenti):
     return finale.content + "\n\n**Fonti:**\n" + fonti
 
 
+# ---------- CHAT ----------
+
 if "messaggi" not in st.session_state:
-    st.session_state.messaggi = []
+    try:
+        st.session_state.messaggi = carica_memoria()
+    except Exception as e:
+        st.session_state.messaggi = []
+        st.warning(f"Memoria non disponibile: {e}")
+
+with st.sidebar:
+    conferma = st.checkbox("Voglio cancellare la memoria")
+    if st.button("Cancella tutto", disabled=not conferma):
+        try:
+            cancella_memoria()
+            st.session_state.messaggi = []
+            st.success("Memoria cancellata")
+        except Exception as e:
+            st.error(f"Errore: {e}")
 
 for m in st.session_state.messaggi:
     st.chat_message(m["role"]).markdown(m["content"])
@@ -133,10 +187,16 @@ if domanda:
         {"role": m["role"], "content": m["content"][:1500]}
         for m in st.session_state.messaggi[-8:]
     ]
+    risposta = None
     try:
         with st.spinner("Sto elaborando..."):
             risposta = rispondi(recenti)
-        st.chat_message("assistant").markdown(risposta)
-        st.session_state.messaggi.append({"role": "assistant", "content": risposta})
     except Exception as e:
         st.error(f"Errore: {e}")
+    if risposta:
+        st.chat_message("assistant").markdown(risposta)
+        st.session_state.messaggi.append({"role": "assistant", "content": risposta})
+        try:
+            salva_memoria(domanda, risposta)
+        except Exception as e:
+            st.warning(f"Non sono riuscito a salvare in memoria: {e}")
