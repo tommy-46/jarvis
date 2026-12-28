@@ -8,7 +8,7 @@ import requests
 import streamlit as st
 from groq import Groq
 
-st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖")
+st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖", layout="wide")
 from grafica import applica_grafica
 applica_grafica()
 
@@ -228,7 +228,7 @@ with st.sidebar:
 for m in st.session_state.messaggi:
     st.chat_message(m["role"]).markdown(m["content"])
 
-domanda = st.chat_input("Come posso aiutarla?")
+domanda = st.chat_input("Come posso aiutarla?") or comando_hud
 if domanda:
     st.chat_message("user").markdown(domanda)
     st.session_state.messaggi.append({"role": "user", "content": domanda})
