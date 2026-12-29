@@ -7,6 +7,12 @@ mic.textContent = "Parla";
 mic.style.cssText = "font:600 14px 'Chakra Petch',sans-serif;text-transform:uppercase;letter-spacing:.15em;padding:12px;color:#ffc247;background:#04101d;border:1px solid #ffc247;border-radius:4px 14px;cursor:pointer";
 $("dock").appendChild(mic);
 
+// Riascolto di prova della registrazione
+const prova = document.createElement("audio");
+prova.controls = true;
+prova.style.cssText = "width:100%;display:none;flex:none";
+$("dock").appendChild(prova);
+
 mic.onclick = async () => {
   if(registratore){ registratore.stop(); return; }
   if(speechSynthesis.speaking){ speechSynthesis.cancel(); return; }
@@ -25,11 +31,15 @@ mic.onclick = async () => {
       flusso.getTracks().forEach(x => x.stop());
       registratore = null;
       mic.textContent = "Parla";
-      invia(new Blob(pezzi, {type: reg.mimeType}));
+      const audio = new Blob(pezzi, {type: reg.mimeType});
+      prova.src = URL.createObjectURL(audio);
+      prova.style.display = "block";
+      invia(audio);
     };
     reg.start();
     registratore = reg;
     mic.textContent = "Ferma e invia";
+    $("modo").textContent = "Microfono: " + flusso.getAudioTracks()[0].label;
   } catch(e) {
     $("modo").textContent = "Microfono non disponibile: controlla il permesso";
   }
@@ -61,7 +71,8 @@ function leggi(testo){
     .replace(/[\[【][^\]】]*[\]】]/g, "")
     .replace(/[*#]/g, "");
   const voci = speechSynthesis.getVoices().filter(v => v.lang.startsWith("it"));
-    const voce = voci.find(v => /Diego/i.test(v.name)) || voci.find(v => /Giuseppe/i.test(v.name)) || voci[0];
+  const voce = voci.find(v => /Diego/i.test(v.name)) || voci.find(v => /Giuseppe/i.test(v.name)) || voci[0];
+  $("modo").textContent = "Voce: " + (voce ? voce.name : "predefinita");
   speechSynthesis.cancel();
   // Una frase alla volta: i testi lunghi altrimenti si interrompono
   pulito.split(/(?<=[.!?])\s+|\n+/).filter(f => f.trim()).forEach(frase => {
