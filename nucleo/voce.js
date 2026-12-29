@@ -61,7 +61,7 @@ function leggi(testo){
     .replace(/[\[【][^\]】]*[\]】]/g, "")
     .replace(/[*#]/g, "");
   const voci = speechSynthesis.getVoices().filter(v => v.lang.startsWith("it"));
-  const voce = voci.find(v => /Diego|Giuseppe|Cosimo/i.test(v.name)) || voci[0];
+    const voce = voci.find(v => /Diego/i.test(v.name)) || voci.find(v => /Giuseppe/i.test(v.name)) || voci[0];
   speechSynthesis.cancel();
   // Una frase alla volta: i testi lunghi altrimenti si interrompono
   pulito.split(/(?<=[.!?])\s+|\n+/).filter(f => f.trim()).forEach(frase => {
