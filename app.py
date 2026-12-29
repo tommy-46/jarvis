@@ -1,3 +1,4 @@
+import base64
 import hmac
 import json
 import os
@@ -233,6 +234,17 @@ def del_giorno(tipo, crea):
     return st.session_state[chiave]
 
 
+# ---------- VOCE ----------
+
+def trascrivi(audio, nome):
+    testo = client.audio.transcriptions.create(
+        file=(nome, base64.b64decode(audio)), model="whisper-large-v3-turbo", language="it"
+    ).text.strip()
+    if not testo:
+        raise ValueError("non ho udito nulla, riprovi")
+    return testo
+
+
 # ---------- COMANDI ----------
 
 try:
@@ -253,7 +265,9 @@ if c and c["id"] != st.session_state.get("ultimo_id"):
         elif c["azione"] == "dimentica":
             memoria("DELETE", "ricordi", params={"id": f"eq.{int(c['num'])}"})
         else:
-            domanda = c["testo"]
+            domanda = c.get("testo", "")
+            if c["azione"] == "voce":
+                domanda += trascrivi(c["audio"], c["nome"])
             st.session_state.messaggi.append({"role": "user", "content": domanda})
             comando = re.match(
                 r"\s*(?:jarvis[,:]?\s+)?ricorda(?:ti)?\s+che\s+(.+)", domanda, re.IGNORECASE | re.DOTALL
