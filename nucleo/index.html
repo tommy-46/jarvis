@@ -18,6 +18,7 @@ canvas{width:100%;height:100%;display:block}
 #titolo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;padding:26px 40px;background:radial-gradient(closest-side,rgba(20,8,0,.85),rgba(20,8,0,0))}
 #titolo b{display:block;font-size:40px;letter-spacing:.22em;text-indent:.22em;color:#fff;text-shadow:0 0 6px #000,0 0 18px #ffae2b}
 #titolo small{font-size:17px;font-weight:600;letter-spacing:.4em;color:#ffd98a}
+#contatore{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#ffd98a;text-shadow:0 0 6px #000,0 0 10px #000}
 .neurone{position:absolute;width:11px;height:11px;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);background:#ffd36b;box-shadow:0 0 10px 2px #ffae2b;cursor:pointer}
 .neurone::before{content:"";position:absolute;inset:-14px}
 .neurone span{display:none;position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px 'Chakra Petch',sans-serif;text-transform:uppercase;color:#dff6ff;background:#06182a;border:1px solid #ffc247;padding:2px 8px}
@@ -49,6 +50,7 @@ canvas{width:100%;height:100%;display:block}
  <div id="scena">
   <canvas></canvas>
   <div id="titolo"><b>JARVIS</b><small>MARK I</small></div>
+  <div id="contatore"></div>
   <div id="scheda"><h4 id="nome"></h4><div id="descr"></div></div>
  </div>
  <div id="dock">
@@ -60,6 +62,7 @@ canvas{width:100%;height:100%;display:block}
 <div id="pannello"></div>
 
 <script>
+// ELENCO ABILITA: ogni riga è un neurone, il contatore le conta da solo
 // [titolo, descrizione, testo aggiunto alla domanda, richiede che tu scriva]
 const neuroni = [
  ["Traduci","Traduco in inglese. Scrivi il testo nella barra e premi Invio.","Traduci in inglese: ",1],
@@ -78,6 +81,7 @@ const pulisci = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",
 const formatta = s => pulisci(s).replace(/\*\*/g,"").replace(/https?:\/\/[^\s)]+/g, u => `<a href="${u}" target="_blank">fonte</a>`);
 const limita = (v,min,max) => Math.max(min, Math.min(max, v));
 let dati = {}, scelto = -1, sopra = -1, vista = "", attesa = null;
+$("contatore").textContent = "Neuroni attivi: " + neuroni.length;
 
 function comando(azione, testo, num){
   const id = Date.now();
@@ -169,6 +173,11 @@ function aggiorna(){
 
 // Ogni neurone: [larghezza, altezza, inclinazione, velocità] e il proprio tempo
 const orbite = [[1,.55,.25,1],[.8,.95,-.3,-.7],[.92,.75,.6,.55],[.7,.6,-.8,1.3],[1,.9,-.1,-.45],[.85,.5,-.5,-1.1],[.75,1,.15,.8],[.95,.65,.9,-.9]];
+// Dal nono neurone in poi l'orbita viene creata da sola
+while(orbite.length < neuroni.length){
+  const k = orbite.length;
+  orbite.push([.7+(k*.13)%.3, .5+(k*.17)%.5, (k*.7)%1.8-.9, (k%2 ? -1 : 1)*(.45+(k*.23)%.8)]);
+}
 const tempi = orbite.map(() => 0);
 
 // ---------- IL NUCLEO ----------
@@ -203,6 +212,7 @@ function disegna(){
   g.setTransform(s,0,0,s,0,0);
   g.clearRect(0,0,W,H);
   const cx = W/2, cy = H/2, R = Math.min(W,H)*.33;
+  $("contatore").style.top = (cy + R*1.22) + "px";
   if(!calmo) t += .01;
 
   const pos = nodi.map((b,i) => {
