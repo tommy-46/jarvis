@@ -72,7 +72,8 @@ const neuroni = [
  ["Giornata","Ordino i tuoi impegni. Scrivili e premi Invio.","Organizza la mia giornata con questi impegni: ",1],
  ["Riassumi chat","Riassumo gli ultimi messaggi. Premi Invio nella barra.","Riassumi la nostra conversazione",0],
  ["Ricetta","Propongo un piatto. Scrivi gli ingredienti e premi Invio.","Proponimi una ricetta con: ",1],
- ["Calcola","Faccio un calcolo. Scrivilo e premi Invio.","Calcola: ",1]
+ ["Calcola","Faccio un calcolo. Scrivilo e premi Invio.","Calcola: ",1],
+ ["Voce","Premi Parla, fai la tua richiesta, poi premi Ferma e invia.","",1]
 ];
 const $ = id => document.getElementById(id);
 const manda = (tipo, dati) => parent.postMessage({isStreamlitMessage:true, type:tipo, ...dati}, "*");
